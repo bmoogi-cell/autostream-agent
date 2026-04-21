@@ -1,0 +1,71 @@
+{
+  "company": {
+    "name": "AutoStream",
+    "tagline": "Automated video editing tools for content creators",
+    "description": "AutoStream is a SaaS platform that empowers content creators with AI-driven video editing, automated captions, and high-resolution exports — all without needing expensive software or editing skills."
+  },
+  "pricing": {
+    "plans": [
+      {
+        "name": "Basic Plan",
+        "price_monthly": 29,
+        "currency": "USD",
+        "features": [
+          "10 videos per month",
+          "720p resolution exports",
+          "Basic auto-editing tools",
+          "Email support"
+        ],
+        "limitations": [
+          "No AI captions",
+          "Limited to 720p",
+          "10 videos/month cap",
+          "No 24/7 support"
+        ]
+      },
+      {
+        "name": "Pro Plan",
+        "price_monthly": 79,
+        "currency": "USD",
+        "features": [
+          "Unlimited videos per month",
+          "4K resolution exports",
+          "AI-powered captions",
+          "Advanced auto-editing tools",
+          "24/7 priority support",
+          "Custom branding",
+          "Analytics dashboard"
+        ],
+        "limitations": []
+      }
+    ]
+  },
+  "policies": {
+    "refund_policy": "No refunds are available after 7 days from the date of purchase. Refunds within the first 7 days can be requested via support.",
+    "support_policy": "24/7 support is available exclusively on the Pro plan. Basic plan users have access to email support during business hours.",
+    "cancellation_policy": "Users can cancel their subscription at any time. Access continues until the end of the billing period.",
+    "free_trial": "A 14-day free trial is available for new users on the Pro plan."
+  },
+  "faqs": [
+    {
+      "question": "What platforms does AutoStream support?",
+      "answer": "AutoStream works in any web browser. Exports are compatible with YouTube, Instagram, TikTok, Twitter/X, and other major platforms."
+    },
+    {
+      "question": "Can I upgrade from Basic to Pro?",
+      "answer": "Yes, you can upgrade at any time. The price difference is prorated for the current billing cycle."
+    },
+    {
+      "question": "Does AutoStream support team collaboration?",
+      "answer": "Team collaboration features are available on the Pro plan, allowing multiple team members to work on projects."
+    },
+    {
+      "question": "What video formats are supported?",
+      "answer": "AutoStream supports MP4, MOV, AVI, and WebM formats for both input and output."
+    },
+    {
+      "question": "Is there a free trial?",
+      "answer": "Yes, AutoStream offers a 14-day free trial on the Pro plan — no credit card required."
+    }
+  ]
+}

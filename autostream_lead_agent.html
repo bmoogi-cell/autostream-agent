@@ -1,0 +1,314 @@
+
+<h2 class="sr-only">AutoStream AI Sales Agent - Interactive demo with intent detection, RAG, and lead capture</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+#app { display: flex; flex-direction: column; height: 580px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; background: var(--color-background-primary); }
+#header { padding: 12px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; gap: 10px; background: var(--color-background-secondary); }
+#avatar { width: 32px; height: 32px; border-radius: 50%; background: #185FA5; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; color: #E6F1FB; flex-shrink: 0; }
+#header-info { flex: 1; }
+#header-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+#header-status { font-size: 12px; color: var(--color-text-secondary); }
+#intent-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: var(--color-background-info); color: var(--color-text-info); font-weight: 500; }
+#messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { display: flex; gap: 8px; max-width: 88%; }
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.bubble { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+.msg.bot .bubble { background: var(--color-background-secondary); color: var(--color-text-primary); border-bottom-left-radius: 4px; border: 0.5px solid var(--color-border-tertiary); }
+.msg.user .bubble { background: #185FA5; color: #E6F1FB; border-bottom-right-radius: 4px; }
+.msg-avatar { width: 26px; height: 26px; border-radius: 50%; background: #185FA5; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #E6F1FB; flex-shrink: 0; margin-top: 2px; }
+.msg.user .msg-avatar { background: #B5D4F4; color: #0C447C; }
+#input-area { border-top: 0.5px solid var(--color-border-tertiary); padding: 12px 16px; display: flex; gap: 8px; background: var(--color-background-primary); }
+#user-input { flex: 1; border: 0.5px solid var(--color-border-secondary); border-radius: 20px; padding: 9px 14px; font-size: 14px; font-family: var(--font-sans); color: var(--color-text-primary); background: var(--color-background-secondary); outline: none; }
+#user-input:focus { border-color: var(--color-border-primary); }
+#send-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: #185FA5; color: #E6F1FB; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+#send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-tertiary); animation: bounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+.quick-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.qbtn { font-size: 12px; padding: 5px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 14px; background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-sans); }
+.qbtn:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.lead-card { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; font-size: 12px; color: var(--color-text-secondary); margin-top: 4px; }
+.lead-card .lrow { display: flex; justify-content: space-between; padding: 2px 0; }
+.lead-card .lval { color: var(--color-text-primary); font-weight: 500; }
+.success-banner { background: var(--color-background-success); border: 0.5px solid var(--color-border-success); border-radius: var(--border-radius-md); padding: 10px 14px; font-size: 13px; color: var(--color-text-success); }
+</style>
+
+<div id="app">
+  <div id="header">
+    <div id="avatar">AS</div>
+    <div id="header-info">
+      <div id="header-name">AutoStream Assistant</div>
+      <div id="header-status">Online · AI-powered</div>
+    </div>
+    <div id="intent-badge">greeting</div>
+  </div>
+  <div id="messages"></div>
+  <div id="input-area">
+    <input id="user-input" type="text" placeholder="Type a message..." />
+    <button id="send-btn">&#8593;</button>
+  </div>
+</div>
+
+<script>
+const KB = {
+  company: "AutoStream is a SaaS platform that provides automated video editing tools for content creators.",
+  plans: [
+    { name: "Basic Plan", price: "$29/month", features: ["10 videos/month", "720p resolution", "Basic auto-editing", "Email support"], limitations: ["No AI captions", "No 24/7 support"] },
+    { name: "Pro Plan", price: "$79/month", features: ["Unlimited videos", "4K resolution", "AI-powered captions", "24/7 priority support", "Custom branding", "Analytics"], limitations: [] }
+  ],
+  policies: {
+    refund: "No refunds after 7 days from purchase. Refunds within 7 days available via support.",
+    support: "24/7 support is exclusive to the Pro plan. Basic users get email support during business hours.",
+    trial: "14-day free trial available on the Pro plan — no credit card required.",
+    cancel: "Cancel anytime. Access continues until end of billing period."
+  }
+};
+
+const state = {
+  intent: "greeting",
+  collecting: false,
+  awaitingField: null,
+  lead: { name: null, email: null, platform: null },
+  captured: false,
+  turnCount: 0
+};
+
+const messagesEl = document.getElementById("messages");
+const inputEl = document.getElementById("user-input");
+const sendBtn = document.getElementById("send-btn");
+const intentBadge = document.getElementById("intent-badge");
+
+function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+function addMsg(role, html, extras) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + role;
+  const av = document.createElement("div");
+  av.className = "msg-avatar";
+  av.textContent = role === "bot" ? "AS" : "U";
+  const bub = document.createElement("div");
+  bub.className = "bubble";
+  bub.innerHTML = html;
+  if (role === "bot") { wrap.appendChild(av); wrap.appendChild(bub); }
+  else { wrap.appendChild(av); wrap.appendChild(bub); }
+  if (extras) { wrap.querySelector(".bubble").appendChild(extras); }
+  messagesEl.appendChild(wrap);
+  scrollBottom();
+  return bub;
+}
+
+function showTyping() {
+  const wrap = document.createElement("div");
+  wrap.className = "msg bot";
+  wrap.id = "typing-indicator";
+  wrap.innerHTML = '<div class="msg-avatar">AS</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  messagesEl.appendChild(wrap);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const t = document.getElementById("typing-indicator");
+  if (t) t.remove();
+}
+
+function updateIntent(intent) {
+  state.intent = intent;
+  intentBadge.textContent = intent;
+  intentBadge.style.background = intent === "high_intent" ? "var(--color-background-success)"
+    : intent === "inquiry" ? "var(--color-background-info)"
+    : "var(--color-background-secondary)";
+  intentBadge.style.color = intent === "high_intent" ? "var(--color-text-success)"
+    : intent === "inquiry" ? "var(--color-text-info)"
+    : "var(--color-text-secondary)";
+}
+
+function classifyIntent(text) {
+  const t = text.toLowerCase();
+  const highIntentKws = ["sign up","signup","subscribe","buy","purchase","get started","start trial","try pro","i want pro","join","register","go with pro","let's do it","sounds good","ready to","i'd like to","want to try"];
+  const inquiryKws = ["price","pricing","plan","cost","feature","refund","support","cancel","how","what","tell me","differ","compare","basic","pro","does it","can i","video","4k","unlimited","caption","resolution","policy","trial"];
+  if (highIntentKws.some(k => t.includes(k))) return "high_intent";
+  if (inquiryKws.some(k => t.includes(k))) return "inquiry";
+  return "greeting";
+}
+
+function extractEmail(text) {
+  const m = text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/);
+  return m ? m[0] : null;
+}
+
+function mockLeadCapture(name, email, platform) {
+  console.log("=".repeat(50));
+  console.log("LEAD CAPTURED SUCCESSFULLY");
+  console.log(`Name: ${name}, Email: ${email}, Platform: ${platform}`);
+  console.log("=".repeat(50));
+  const id = "LEAD-" + Date.now();
+  return { status: "success", lead_id: id, name, email, platform };
+}
+
+function makeQuickBtns(options) {
+  const div = document.createElement("div");
+  div.className = "quick-btns";
+  options.forEach(o => {
+    const b = document.createElement("button");
+    b.className = "qbtn";
+    b.textContent = o;
+    b.onclick = () => { inputEl.value = o; handleSend(); };
+    div.appendChild(b);
+  });
+  return div;
+}
+
+function buildRAGResponse(text) {
+  const t = text.toLowerCase();
+  if (t.includes("price") || t.includes("plan") || t.includes("cost") || t.includes("how much")) {
+    return `Here's a quick overview of AutoStream's plans:<br><br>
+<strong>Basic — $29/month</strong><br>
+10 videos/month · 720p resolution · email support<br><br>
+<strong>Pro — $79/month</strong><br>
+Unlimited videos · 4K · AI captions · 24/7 support · custom branding<br><br>
+There's also a <em>14-day free trial</em> on Pro — no credit card needed! Which plan interests you?`;
+  }
+  if (t.includes("refund")) {
+    return `Our refund policy: <strong>no refunds after 7 days</strong> from purchase. Within the first 7 days, you can request one via our support team. Would you like to know about our plans?`;
+  }
+  if (t.includes("support")) {
+    return `24/7 priority support is available <strong>exclusively on the Pro plan</strong> ($79/month). Basic plan users get email support during business hours. The Pro plan also includes AI captions and 4K exports!`;
+  }
+  if (t.includes("trial") || t.includes("free")) {
+    return `Yes! AutoStream offers a <strong>14-day free trial on the Pro plan</strong> — no credit card required. You get full access to unlimited 4K videos, AI captions, and 24/7 support. Want to get started?`;
+  }
+  if (t.includes("cancel")) {
+    return `You can cancel your subscription <strong>at any time</strong>. Your access continues until the end of the current billing period — no hidden fees.`;
+  }
+  if (t.includes("4k") || t.includes("resolution") || t.includes("caption")) {
+    return `4K exports and AI-powered captions are <strong>Pro plan features</strong> ($79/month). The Basic plan supports up to 720p. Pro also includes unlimited videos, 24/7 support, and custom branding. Interested in trying it?`;
+  }
+  if (t.includes("differ") || t.includes("compar") || t.includes("basic vs") || t.includes("vs pro")) {
+    return `<strong>Basic ($29/mo):</strong> 10 videos · 720p · email support<br>
+<strong>Pro ($79/mo):</strong> Unlimited · 4K · AI captions · 24/7 support · custom branding<br><br>
+Most creators upgrade to Pro for the unlimited videos and AI captions. Ready to try Pro free for 14 days?`;
+  }
+  return `Great question! AutoStream helps content creators automate their video editing workflow. We have two plans — Basic at $29/month and Pro at $79/month — with a 14-day free Pro trial. What would you like to know more about?`;
+}
+
+async function processMessage(text) {
+  state.turnCount++;
+  await new Promise(r => setTimeout(r, 700 + Math.random() * 400));
+  removeTyping();
+
+  if (state.captured) {
+    addMsg("bot", "Your lead has already been captured! Feel free to reach out to our team at support@autostream.io for any further questions. 🎬");
+    return;
+  }
+
+  if (state.collecting) {
+    handleLeadCollection(text);
+    return;
+  }
+
+  const intent = classifyIntent(text);
+  updateIntent(intent);
+
+  if (intent === "high_intent") {
+    const extras = makeQuickBtns(["Yes, let's do it!", "Tell me more first"]);
+    addMsg("bot", "That's awesome! 🎉 We'd love to get you set up on AutoStream Pro. I just need a few quick details to create your account. Could I start with your <strong>full name</strong>?", extras);
+    state.collecting = true;
+    state.awaitingField = "name";
+  } else if (intent === "inquiry") {
+    const response = buildRAGResponse(text);
+    const t = text.toLowerCase();
+    let extras = null;
+    if (t.includes("price") || t.includes("plan") || t.includes("cost")) {
+      extras = makeQuickBtns(["Start free trial", "Tell me about Pro", "Refund policy"]);
+    }
+    addMsg("bot", response, extras);
+  } else {
+    const greetings = [
+      "Hey there! 👋 I'm AutoStream's AI assistant. I can help you with pricing, features, or getting you started. What would you like to know?",
+      "Hi! Great to connect. AutoStream helps content creators automate video editing with AI. Want to hear about our plans?",
+      "Hello! I'm here to help you learn about AutoStream. Ask me anything about our features, pricing, or policies!"
+    ];
+    const extras = makeQuickBtns(["Show me pricing", "What's the free trial?", "Basic vs Pro"]);
+    addMsg("bot", greetings[state.turnCount % greetings.length], extras);
+  }
+}
+
+function handleLeadCollection(text) {
+  const field = state.awaitingField;
+
+  if (field === "name") {
+    const name = text.trim().replace(/^(i'm|i am|my name is|name is|it's|its)\s+/i, "").trim();
+    state.lead.name = name.length > 1 ? name : text.trim();
+    state.awaitingField = "email";
+    addMsg("bot", `Nice to meet you, <strong>${state.lead.name}</strong>! 😊 What's your <strong>email address</strong>?`);
+
+  } else if (field === "email") {
+    const email = extractEmail(text) || text.trim();
+    if (!email.includes("@")) {
+      addMsg("bot", "Hmm, that doesn't look like a valid email. Could you double-check it? (e.g. name@example.com)");
+      return;
+    }
+    state.lead.email = email;
+    state.awaitingField = "platform";
+    const extras = makeQuickBtns(["YouTube", "Instagram", "TikTok", "Twitter/X"]);
+    addMsg("bot", `Got it! And which creator platform are you primarily on?`, extras);
+
+  } else if (field === "platform") {
+    const platforms = ["youtube","instagram","tiktok","twitter","linkedin","facebook","snapchat","twitch"];
+    const t = text.toLowerCase();
+    const found = platforms.find(p => t.includes(p));
+    state.lead.platform = found ? (found.charAt(0).toUpperCase() + found.slice(1)) : text.trim();
+    state.awaitingField = null;
+
+    const result = mockLeadCapture(state.lead.name, state.lead.email, state.lead.platform);
+
+    const cardEl = document.createElement("div");
+    cardEl.className = "lead-card";
+    cardEl.innerHTML = `
+      <div class="lrow"><span>Lead ID</span><span class="lval">${result.lead_id}</span></div>
+      <div class="lrow"><span>Name</span><span class="lval">${result.name}</span></div>
+      <div class="lrow"><span>Email</span><span class="lval">${result.email}</span></div>
+      <div class="lrow"><span>Platform</span><span class="lval">${result.platform}</span></div>
+    `;
+
+    const banner = document.createElement("div");
+    banner.className = "success-banner";
+    banner.innerHTML = "Lead captured successfully via mock_lead_capture()";
+
+    const wrap = document.createDocumentFragment();
+    wrap.appendChild(banner);
+    wrap.appendChild(cardEl);
+
+    addMsg("bot", `🎉 You're all set, <strong>${result.name}</strong>! We'll reach out to <strong>${result.email}</strong> shortly. We can't wait to help you grow your <strong>${result.platform}</strong> channel with AutoStream Pro!`, wrap);
+
+    state.collected = true;
+    state.captured = true;
+    updateIntent("captured ✓");
+    sendBtn.disabled = true;
+    inputEl.disabled = true;
+    inputEl.placeholder = "Lead captured — session complete";
+  }
+}
+
+function handleSend() {
+  const text = inputEl.value.trim();
+  if (!text || state.captured) return;
+  inputEl.value = "";
+  addMsg("user", text);
+  showTyping();
+  processMessage(text);
+}
+
+sendBtn.onclick = handleSend;
+inputEl.addEventListener("keydown", e => { if (e.key === "Enter") handleSend(); });
+
+setTimeout(() => {
+  const extras = makeQuickBtns(["Show me pricing", "What's the free trial?", "Basic vs Pro"]);
+  addMsg("bot", "Hi! 👋 Welcome to <strong>AutoStream</strong> — your AI-powered video editing platform for content creators. How can I help you today?", extras);
+}, 300);
+</script>
